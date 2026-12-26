@@ -1,17 +1,21 @@
 import type { CollectionBeforeOperationHook, CollectionBeforeChangeHook } from 'payload'
 import { fileTypeFromBuffer } from 'file-type'
 import { readFile } from 'node:fs/promises'
+import { APIError } from 'payload'
 import { S3Client, GetObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3'
+// Shown to the person uploading; a plain Error would appear only as "Something went wrong".
+const uploadError = (message: string) => new APIError(message, 400, null, true)
+
 export const validateUpload: CollectionBeforeOperationHook = async ({ args, operation, req }) => {
   if ((operation !== 'create' && operation !== 'update') || !req.file) return args
   const file = req.file
-  if (file.size > 15 * 1024 * 1024) throw new Error('Files must be 15 MB or smaller.')
+  if (file.size > 15 * 1024 * 1024) throw uploadError('Files must be 15 MB or smaller.')
   const bytes = file.data?.length
     ? file.data
     : file.tempFilePath
       ? await readFile(file.tempFilePath)
       : undefined
-  if (!bytes) throw new Error('The upload could not be validated.')
+  if (!bytes) throw uploadError('The upload could not be validated.')
   await validateBytes(bytes, file.mimetype)
   return args
 }
@@ -27,9 +31,9 @@ async function validateBytes(bytes: Uint8Array, mime: string) {
   if (mime === 'text/csv') {
     const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
     if (/\x00|<\s*(?:script|html|svg|iframe)\b/i.test(text) || detected)
-      throw new Error('Upload a plain UTF-8 CSV file.')
+      throw uploadError('Upload a plain UTF-8 CSV file.')
   } else if (!detected || !allowed.includes(detected.mime) || detected.mime !== mime) {
-    throw new Error('The actual file type must match a supported image, PDF or Excel workbook.')
+    throw uploadError('The actual file type must match a supported image, PDF or Excel workbook.')
   }
 }
 export const validateCloudUpload: CollectionBeforeChangeHook = async ({
@@ -42,8 +46,8 @@ export const validateCloudUpload: CollectionBeforeChangeHook = async ({
   if (!process.env.S3_BUCKET || !data.filename || data.filename === originalDoc?.filename)
     return data
   if (data.prefix && data.prefix !== collection.slug)
-    throw new Error('Use the collection media folder.')
-  if (!/^[^/\\]+$/.test(data.filename)) throw new Error('Invalid upload filename.')
+    throw uploadError('Use the collection media folder.')
+  if (!/^[^/\\]+$/.test(data.filename)) throw uploadError('Invalid upload filename.')
   const client = new S3Client({
     region: process.env.S3_REGION || 'auto',
     endpoint: process.env.S3_ENDPOINT,
@@ -60,20 +64,25 @@ export const validateCloudUpload: CollectionBeforeChangeHook = async ({
       { abortSignal: AbortSignal.timeout(15000) },
     )
     if (!object.Body || !object.ContentLength || object.ContentLength > 15 * 1024 * 1024)
-      throw new Error('Files must be 15 MB or smaller.')
+      throw uploadError('Files must be 15 MB or smaller.')
     const chunks: Uint8Array[] = []
     let length = 0
     for await (const chunk of object.Body as AsyncIterable<Uint8Array>) {
       length += chunk.length
-      if (length > 15 * 1024 * 1024) throw new Error('File too large.')
+      if (length > 15 * 1024 * 1024) throw uploadError('Files must be 15 MB or smaller.')
       chunks.push(chunk)
     }
     await validateBytes(Buffer.concat(chunks), data.mimeType || object.ContentType || '')
-  } catch {
+  } catch (error) {
+    req.payload.logger.error({ err: error, key }, `Cloud upload check failed for ${key}`)
     await client
       .send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }))
       .catch(() => {})
-    throw new Error('The cloud upload could not be validated. Upload a supported file again.')
+    if (error instanceof APIError) throw error
+    const reason = error instanceof Error ? `${error.name}: ${error.message}` : String(error)
+    throw uploadError(
+      `The uploaded file could not be checked in storage (${reason.slice(0, 160)}). Try again, or send this message to the developer.`,
+    )
   } finally {
     client.destroy()
   }
