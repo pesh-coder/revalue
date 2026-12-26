@@ -210,7 +210,7 @@ export interface Post {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Photos used on the website. JPG, PNG or WebP, up to 15 MB. An image only appears publicly once an admin approves it.
+ * Photos used on the website. JPG, PNG or WebP, up to 15 MB. New images show on the website straight away; untick "Show on website" to hide one.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
@@ -230,11 +230,11 @@ export interface Media {
    */
   credit?: string | null;
   /**
-   * Admins only. Leave unticked until you have permission to publish this image. Unapproved images never appear on the website.
+   * Untick to keep this image private, for example while you check permission.
    */
   publicApproved?: boolean | null;
   /**
-   * Admins only. Who gave permission to use this image, and when.
+   * Optional. Who took the photo or gave permission to use it.
    */
   permissionNote?: string | null;
   prefix?: string | null;
@@ -473,7 +473,7 @@ export interface Tool {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Downloadable files: PDF, Excel (.xlsx) or CSV, up to 15 MB. A document is only downloadable once an admin approves it.
+ * Downloadable files: PDF, Excel (.xlsx) or CSV, up to 15 MB. New documents are downloadable straight away.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "files".
@@ -482,7 +482,7 @@ export interface File {
   id: number;
   title: string;
   /**
-   * Admins only. Unapproved documents cannot be downloaded from the website.
+   * Untick to keep this document private.
    */
   publicApproved?: boolean | null;
   prefix?: string | null;

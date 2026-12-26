@@ -354,7 +354,7 @@ export const Files: CollectionConfig = {
     group: 'Media Library',
     defaultColumns: ['title', 'filename', 'publicApproved', 'updatedAt'],
     description:
-      'Downloadable files: PDF, Excel (.xlsx) or CSV, up to 15 MB. A document is only downloadable once an admin approves it.',
+      'Downloadable files: PDF, Excel (.xlsx) or CSV, up to 15 MB. New documents are downloadable straight away.',
   },
   access: {
     read: ({ req }) => (req.user ? true : { publicApproved: { equals: true } }),
@@ -384,13 +384,12 @@ export const Files: CollectionConfig = {
     { name: 'title', label: 'Title', type: 'text', required: true },
     {
       name: 'publicApproved',
-      label: 'Approved for public download',
+      label: 'Downloadable from website',
       type: 'checkbox',
-      defaultValue: false,
-      access: adminOnly,
+      defaultValue: true,
       admin: {
         position: 'sidebar',
-        description: 'Admins only. Unapproved documents cannot be downloaded from the website.',
+        description: 'Untick to keep this document private.',
       },
     },
   ],

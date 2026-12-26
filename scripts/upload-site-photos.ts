@@ -1,6 +1,6 @@
 // Uploads the website's stock photographs into the Payload media library.
-// Dry run by default. Images are uploaded NOT approved for public use: an admin must
-// confirm each licence and tick "Approved for public use" in the admin.
+// Dry run by default. Images are uploaded hidden ("Show on website" unticked) so someone
+// can confirm each licence first, then tick it in the admin.
 // The prototype photo is excluded until the hardware lead approves its publication.
 //
 //   pnpm cms:photos                      list what would be uploaded

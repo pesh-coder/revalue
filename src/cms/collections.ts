@@ -78,7 +78,7 @@ export const Media: CollectionConfig = {
     group: 'Media Library',
     defaultColumns: ['filename', 'alt', 'publicApproved', 'updatedAt'],
     description:
-      'Photos used on the website. JPG, PNG or WebP, up to 15 MB. An image only appears publicly once an admin approves it.',
+      'Photos used on the website. JPG, PNG or WebP, up to 15 MB. New images show on the website straight away; untick "Show on website" to hide one.',
   },
   access: {
     read: ({ req }) => (req.user ? true : { publicApproved: { equals: true } }),
@@ -126,17 +126,12 @@ export const Media: CollectionConfig = {
     },
     {
       name: 'publicApproved',
-      label: 'Approved for public use',
+      label: 'Show on website',
       type: 'checkbox',
-      defaultValue: false,
+      defaultValue: true,
       admin: {
         position: 'sidebar',
-        description:
-          'Admins only. Leave unticked until you have permission to publish this image. Unapproved images never appear on the website.',
-      },
-      access: {
-        create: ({ req }) => req.user?.role === 'admin',
-        update: ({ req }) => req.user?.role === 'admin',
+        description: 'Untick to keep this image private, for example while you check permission.',
       },
     },
     {
@@ -145,13 +140,9 @@ export const Media: CollectionConfig = {
       type: 'textarea',
       admin: {
         position: 'sidebar',
-        description: 'Admins only. Who gave permission to use this image, and when.',
+        description: 'Optional. Who took the photo or gave permission to use it.',
       },
-      access: {
-        create: ({ req }) => req.user?.role === 'admin',
-        read: ({ req }) => Boolean(req.user),
-        update: ({ req }) => req.user?.role === 'admin',
-      },
+      access: { read: ({ req }) => Boolean(req.user) },
     },
   ],
 }
@@ -259,7 +250,10 @@ export const Posts: CollectionConfig = {
       label: 'Topic name',
       type: 'text',
       required: true,
-      admin: { position: 'sidebar', description: 'Shown as the category label, e.g. Waste audits.' },
+      admin: {
+        position: 'sidebar',
+        description: 'Shown as the category label, e.g. Waste audits.',
+      },
     },
     {
       name: 'primaryTopicSlug',
@@ -276,7 +270,10 @@ export const Posts: CollectionConfig = {
       name: 'publishedAt',
       label: 'Published on',
       type: 'date',
-      admin: { position: 'sidebar', description: 'Filled in automatically when you first publish.' },
+      admin: {
+        position: 'sidebar',
+        description: 'Filled in automatically when you first publish.',
+      },
     },
     {
       name: 'reviewedAt',
