@@ -4,6 +4,7 @@ import { reviewCatalog } from '../src/lib/review-content'
 import { validateEnquiry, type EnquiryInput } from '../src/lib/enquiry-validation'
 import { sendEnquiryConfirmation, sendResendNotification } from '../src/lib/resend-mail'
 import { enquiryConfirmationEmail, enquiryNotificationEmail } from '../src/lib/email/enquiry'
+import { cloudObjectKey } from '../src/cms/upload-validation'
 const valid: EnquiryInput = {
   name: 'Test Person',
   organisation: 'Example Organisation',
@@ -158,4 +159,15 @@ test('HTTPS sites require secure auth cookies while local HTTP remains usable', 
   assert.equal(secureCookiesForOrigin('https://revalue.example'), true)
   assert.equal(secureCookiesForOrigin('http://localhost:3000'), false)
   assert.equal(secureCookiesForOrigin(undefined), false)
+})
+test('cloud upload check reads the key the storage plugin wrote', () => {
+  assert.equal(
+    cloudObjectKey('media', {
+      prefix: 'media',
+      _objectKey: '3f9c2b1e-0000-4000-8000-000000000000',
+      filename: 'Groundbreaker Talents.jpeg',
+    }),
+    'media/3f9c2b1e-0000-4000-8000-000000000000/Groundbreaker Talents.jpeg',
+  )
+  assert.equal(cloudObjectKey('files', { filename: 'toolkit.pdf' }), 'files/toolkit.pdf')
 })

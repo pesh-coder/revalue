@@ -3,6 +3,13 @@ import { fileTypeFromBuffer } from 'file-type'
 import { readFile } from 'node:fs/promises'
 import { APIError } from 'payload'
 import { S3Client, GetObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3'
+// Where the storage plugin puts a browser upload: <prefix>/<per-upload id>/<filename>.
+// The per-upload id stops two files with the same name overwriting each other.
+export const cloudObjectKey = (
+  collectionSlug: string,
+  data: { prefix?: string | null; _objectKey?: string | null; filename: string },
+) => [data.prefix || collectionSlug, data._objectKey, data.filename].filter(Boolean).join('/')
+
 // Shown to the person uploading; a plain Error would appear only as "Something went wrong".
 const uploadError = (message: string) => new APIError(message, 400, null, true)
 
@@ -57,7 +64,7 @@ export const validateCloudUpload: CollectionBeforeChangeHook = async ({
       secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || '',
     },
   })
-  const key = `${collection.slug}/${data.filename}`
+  const key = cloudObjectKey(collection.slug, { ...data, filename: data.filename })
   try {
     const object = await client.send(
       new GetObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }),
